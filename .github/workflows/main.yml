@@ -1,0 +1,43 @@
+name: Gerar APK
+
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Descompactar ZIP (se houver)
+        run: |
+          if ls *.zip 1> /dev/null 2>&1; then
+            unzip -o "*.zip"
+          fi
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Compilar APK
+        run: |
+          ROOT_GRADLE=$(find . -name "settings.gradle*" -exec dirname {} \; | head -n 1)
+          if [ -z "$ROOT_GRADLE" ]; then
+            ROOT_GRADLE=$(find . -name "build.gradle*" -exec dirname {} \; | head -n 1)
+          fi
+          if [ -z "$ROOT_GRADLE" ]; then
+            echo "Erro: Nenhum projeto Android encontrado"
+            ls -la
+            exit 1
+          fi
+          cd "$ROOT_GRADLE"
+          chmod +x gradlew || gradle wrapper
+          ./gradlew assembleDebug
+
+      - name: Salvar APK gerado
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoapisEntregas-APK
+          path: "**/*.apk"
