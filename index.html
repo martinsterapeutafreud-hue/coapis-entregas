@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>COAPIS Entregas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: #121212; color: #f5f5f5; padding-bottom: 40px; }
+    header {
+      background: linear-gradient(135deg, #1f1a10 0%, #141414 100%);
+      border-bottom: 2px solid #d4af37;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo-box {
+      width: 44px;
+      height: 44px;
+      background: #241d0f;
+      border: 1.5px solid #d4af37;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 1.2rem; color: #f4c150; letter-spacing: 0.5px; }
+    header p { font-size: 0.78rem; color: #b5b5b5; }
+    .container { padding: 16px; max-width: 600px; margin: 0 auto; }
+    .resumo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .card-resumo {
+      background: #1e1e1e;
+      border: 1px solid #2e2e2e;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .card-resumo span { display: block; font-size: 0.75rem; color: #aaa; margin-bottom: 4px; }
+    .card-resumo strong { font-size: 1.25rem; color: #f4c150; }
+    .form-card {
+      background: #1c1c1c;
+      border: 1px solid #332b18;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .form-card h2 { font-size: 1rem; color: #f4c150; margin-bottom: 12px; }
+    input, select {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #121212;
+      border: 1px solid #383838;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    input:focus { outline: none; border-color: #f4c150; }
+    .btn-add {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(90deg, #d4af37, #f4c150);
+      color: #121212;
+      font-weight: bold;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .lista-titulo { font-size: 1rem; color: #ddd; margin-bottom: 10px; }
+    .entrega-item {
+      background: #1e1e1e;
+      border-left: 4px solid #f4c150;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .entrega-item.concluida { border-left-color: #2ecc71; opacity: 0.8; }
+    .entrega-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .entrega-cliente { font-weight: bold; font-size: 1.05rem; color: #fff; }
+    .entrega-valor { font-weight: bold; color: #f4c150; }
+    .entrega-end { font-size: 0.88rem; color: #bbb; margin-bottom: 10px; }
+    .acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-acao {
+      flex: 1;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+    }
+    .btn-mapa { background: #2980b9; color: #fff; }
+    .btn-whats { background: #25d366; color: #121212; }
+    .btn-ok { background: #333; color: #f4c150; border: 1px solid #f4c150; }
+    .btn-del { background: #3b1c1c; color: #ff6b6b; flex: 0 0 auto; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-box">
+      <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
+        <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" stroke="#f4c150" stroke-width="4" fill="#2c220e"/>
+        <path d="M22 36H42M24 28H40M28 20H36M28 44H36" stroke="#f4c150" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>COAPIS Entregas</h1>
+      <p>Painel de Rotas &amp; Corridas • Sorocaba</p>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="resumo">
+      <div class="card-resumo">
+        <span>Entregas Hoje</span>
+        <strong id="total-qtd">0</strong>
+      </div>
+      <div class="card-resumo">
+        <span>Total Frete</span>
+        <strong id="total-valor">R$ 0,00</strong>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <h2>+ Nova Entrega</h2>
+      <input type="text" id="cliente" placeholder="Nome do Cliente / Loja">
+      <input type="text" id="endereco" placeholder="Endereço completo (Rua, Nº, Bairro)">
+      <input type="number" id="valor" placeholder="Valor do Frete (ex: 10.00)" step="0.50">
+      <button class="btn-add" onclick="adicionarEntrega()">Registrar Entrega</button>
+    </div>
+
+    <h3 class="lista-titulo">Fila de Entregas</h3>
+    <div id="lista-entregas"></div>
+  </div>
+
+  <script>
+    let entregas = JSON.parse(localStorage.getItem('coapis_entregas') || '[]');
+
+    function salvar() {
+      localStorage.setItem('coapis_entregas', JSON.stringify(entregas));
+      renderizar();
+    }
+
+    function adicionarEntrega() {
+      const cliente = document.getElementById('cliente').value.trim();
+      const endereco = document.getElementById('endereco').value.trim();
+      const valor = parseFloat(document.getElementById('valor').value) || 0;
+
+      if (!cliente || !endereco) {
+        alert('Preencha o nome do cliente e o endereço.');
+        return;
+      }
+
+      entregas.unshift({
+        id: Date.now(),
+        cliente,
+        endereco,
+        valor,
+        concluida: false
+      });
+
+      document.getElementById('cliente').value = '';
+      document.getElementById('endereco').value = '';
+      document.getElementById('valor').value = '';
+      salvar();
+    }
+
+    function alternarStatus(id) {
+      entregas = entregas.map(e => e.id === id ? { ...e, concluida: !e.concluida } : e);
+      salvar();
+    }
+
+    function removerEntrega(id) {
+      entregas = entregas.filter(e => e.id !== id);
+      salvar();
+    }
+
+    function renderizar() {
+      const lista = document.getElementById('lista-entregas');
+      lista.innerHTML = '';
+      let soma = 0;
+
+      entregas.forEach(e => {
+        soma += e.valor;
+        const mapaUrl = `https://google.com{encodeURIComponent(e.endereco + ', Sorocaba - SP')}`;
+        const msgWhats = encodeURIComponent(`Olá! Entrega *COAPIS Entregas* para *${e.cliente}* (${e.endereco}) — ${e.concluida ? 'CONCLUÍDA ✅' : 'EM ROTA 🛵'}.`);
+        const whatsUrl = `https://wa.me{msgWhats}`;
+
+        lista.innerHTML += `
+          <div class="entrega-item ${e.concluida ? 'concluida' : ''}">
+            <div class="entrega-topo">
+              <span class="entrega-cliente">${e.cliente}</span>
+              <span class="entrega-valor">R$ ${e.valor.toFixed(2).replace('.', ',')}</span>
+            </div>
+            <div class="entrega-end">📍 ${e.endereco}</div>
+            <div class="acoes">
+              <a href="${mapaUrl}" target="_blank" class="btn-acao btn-mapa">🗺️ Rota</a>
+              <a href="${whatsUrl}" target="_blank" class="btn-acao btn-whats">📲 WhatsApp</a>
+              <button onclick="alternarStatus(${e.id})" class="btn-acao btn-ok">${e.concluida ? 'Reabrir' : 'Concluir'}</button>
+              <button onclick="removerEntrega(${e.id})" class="btn-acao btn-del">✕</button>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById('total-qtd').innerText = entregas.length;
+      document.getElementById('total-valor').innerText = 'R$ ' + soma.toFixed(2).replace('.', ',');
+    }
+
+    renderizar();
+  </script>
+</body>
+</html>
