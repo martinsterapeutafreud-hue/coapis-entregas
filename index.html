@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COAPIS Entregas | Sorocaba</title>
+<link rel="stylesheet" href="https://unpkg.com" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: sans-serif; }
+  body { background: #121212; color: #fff; padding-bottom: 30px; }
+  header { background: #1a1a1a; padding: 16px 20px; border-bottom: 2px solid #d49b27; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 19px; font-weight: 800; color: #f5b942; letter-spacing: 1px; }
+  .sub { font-size: 11px; color: #bbb; }
+  #map { width: 100%; height: 220px; background: #222; z-index: 1; }
+  .box { padding: 16px; max-width: 500px; margin: 0 auto; }
+  label { display: block; font-size: 11px; font-weight: 700; color: #f5b942; margin: 12px 0 5px; text-transform: uppercase; }
+  input, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #1e1e1e; color: #fff; font-size: 14px; }
+  .calc-btn { width: 100%; padding: 12px; margin-top: 12px; background: #2a2a2a; color: #f5b942; border: 1px solid #f5b942; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .res-card { background: #1c1c1c; border: 1px solid #333; padding: 12px; border-radius: 10px; text-align: center; }
+  .res-card span { font-size: 11px; color: #aaa; display: block; }
+  .res-card strong { font-size: 20px; color: #f5b942; margin-top: 4px; display: block; }
+  .info-taxa { font-size: 11px; color: #888; margin-top: 10px; line-height: 1.5; }
+  .whats-btn { width: 100%; padding: 15px; margin-top: 16px; background: #f5b942; color: #111; border: none; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">⬡ COAPIS ENTREGAS</div>
+    <div class="sub">Cooperativa • Sorocaba - SP</div>
+  </div>
+  <span style="font-size:12px; background:#2b2210; color:#f5b942; padding:5px 10px; border-radius:20px; font-weight:700;">App Oficial</span>
+</header>
+
+<div id="map"></div>
+
+<div class="box">
+  <label>Endereço de Coleta (Retirada)</label>
+  <input type="text" id="origem" value="Av. Gonçalves Magalhães, 563 - Vila Trujillo, Sorocaba">
+
+  <label>Endereço de Entrega (Destino)</label>
+  <input type="text" id="destino" placeholder="Ex: Rua da Penha, 100 - Centro, Sorocaba">
+
+  <label>Paradas Extras na Rota</label>
+  <select id="paradas" onchange="recalcular()">
+    <option value="0">Sem parada extra</option>
+    <option value="1">1 parada extra (+ R$ 4,00)</option>
+    <option value="2">2 paradas extras (+ R$ 8,00)</option>
+    <option value="3">3 paradas extras (+ R$ 12,00)</option>
+  </select>
+
+  <label>Observação / Cliente</label>
+  <input type="text" id="obs" placeholder="Nome do destinatário ou detalhe do pedido">
+
+  <button class="calc-btn" onclick="calcularRota()">CALCULAR DISTÂNCIA E FRETE</button>
+
+  <div class="res-grid">
+    <div class="res-card">
+      <span>DISTÂNCIA ESTIMADA</span>
+      <strong id="kmTxt">3.0 km</strong>
+    </div>
+    <div class="res-card">
+      <span>TOTAL DA ENTREGA</span>
+      <strong id="valorTxt">R$ 10,00</strong>
+    </div>
+  </div>
+
+  <div class="info-taxa">
+    • Taxa base até 3 km: R$ 10,00<br>
+    • Acima de 3 km: + R$ 1,50 por km adicional<br>
+    • Parada extra: + R$ 4,00 cada
+  </div>
+
+  <button class="whats-btn" onclick="enviarPedido()">CHAMAR ENTREGA NO WHATSAPP</button>
+</div>
+
+<script src="https://unpkg.com"></script>
+<script>
+  var zapDestino = "5515991238115";
+  var kmAtual = 3.0;
+  var valorAtual = 10.00;
+
+  var map = L.map('map').setView([-23.4955, -47.4655], 14);
+  L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', {
+    attribution: 'OpenStreetMap'
+  }).addTo(map);
+
+  var marcadorCoapis = L.marker([-23.4955, -47.4655]).addTo(map).bindPopup("COAPIS - Vila Trujillo").openPopup();
+  var linhaRota = null;
+  var marcadorDestino = null;
+
+  function calcularRota() {
+    var orig = document.getElementById("origem").value;
+    var dest = document.getElementById("destino").value;
+    if (!dest) return alert("Digite o endereço de entrega!");
+
+    var urlOrig = "https://openstreetmap.org" + encodeURIComponent(orig + ", Sorocaba, SP");
+    var urlDest = "https://openstreetmap.org" + encodeURIComponent(dest + ", Sorocaba, SP");
+
+    Promise.all([fetch(urlOrig).then(r => r.json()), fetch(urlDest).then(r => r.json())])
+      .then(function(dados) {
+        if (!dados[0].length || !dados[1].length) {
+          alert("Endereço não encontrado. Tente colocar Rua, Número e Bairro.");
+          return;
+        }
+        var lat1 = parseFloat(dados[0][0].lat);
+        var lon1 = parseFloat(dados[0][0].lon);
+        var lat2 = parseFloat(dados[1][0].lat);
+        var lon2 = parseFloat(dados[1][0].lon);
+
+        if (marcadorDestino) map.removeLayer(marcadorDestino);
+        if (linhaRota) map.removeLayer(linhaRota);
+
+        marcadorDestino = L.marker([lat2, lon2]).addTo(map).bindPopup("Destino").openPopup();
+        linhaRota = L.polyline([[lat1, lon1], [lat2, lon2]], { color: '#f5b942', weight: 4 }).addTo(map);
+        map.fitBounds(linhaRota.getBounds(), { padding: [30, 30] });
+
+        var R = 6371;
+        var dLat = (lat2 - lat1) * Math.PI / 180;
+        var dLon = (lon2 - lon1) * Math.PI / 180;
+        var a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+        var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        kmAtual = Math.max(1.0, (R * c * 1.25));
+        recalcular();
+      });
+  }
+
+  function recalcular() {
+    var paradas = parseInt(document.getElementById("paradas").value);
+    var base = 10.00;
+    if (kmAtual > 3) {
+      base += (kmAtual - 3) * 1.50;
+    }
+    valorAtual = base + (paradas * 4.00);
+    document.getElementById("kmTxt").innerText = kmAtual.toFixed(1) + " km";
+    document.getElementById("valorTxt").innerText = "R$ " + valorAtual.toFixed(2).replace('.', ',');
+  }
+
+  function enviarPedido() {
+    var orig = document.getElementById("origem").value;
+    var dest = document.getElementById("destino").value;
+    var obs = document.getElementById("obs").value;
+    var paradas = document.getElementById("paradas").value;
+    if (!dest) return alert("Preencha o endereço de entrega!");
+
+    var msg = "*SOLICITAÇÃO DE ENTREGA - COAPIS*\n\n";
+    msg += "*Coleta:* " + orig + "\n";
+    msg += "*Entrega:* " + dest + "\n";
+    msg += "*Distância:* " + kmAtual.toFixed(1) + " km\n";
+    msg += "*Paradas extras:* " + paradas + "\n";
+    if (obs) msg += "*Obs:* " + obs + "\n";
+    msg += "\n*VALOR TOTAL:* R$ " + valorAtual.toFixed(2).replace('.', ',');
+
+    window.open("https://wa.me" + zapDestino + "?text=" + encodeURIComponent(msg), "_blank");
+  }
+</script>
+</body>
+</html>
