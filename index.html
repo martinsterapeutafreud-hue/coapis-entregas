@@ -1,0 +1,59 @@
+name: Gerar APK COAPIS Entregas
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Criar projeto Capacitor Android
+        run: |
+          mkdir www
+          cp index.html www/
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "COAPIS Entregas" "com.coapis.entregas" --web-dir www
+          npx cap add android
+
+      - name: Configurar carregamento direto da URL
+        run: |
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.coapis.entregas",
+            "appName": "COAPIS Entregas",
+            "webDir": "www",
+            "server": {
+              "url": "https://coapis.com.br",
+              "cleartext": true
+            }
+          }
+          EOF
+          npx cap sync android
+
+      - name: Compilar APK Debug
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publicar APK para Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: coapis-entregas-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
