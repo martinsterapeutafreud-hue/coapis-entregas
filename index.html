@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>COAPIS Express • Entregas Sorocaba</title>
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com" crossorigin="" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #0b0e0c;
+      --card-bg: #141916;
+      --input-bg: #1c221e;
+      --border-color: #262e29;
+      --gold-primary: #f59e0b;
+      --gold-hover: #d97706;
+      --gold-soft: rgba(245, 158, 11, 0.14);
+      --green-whatsapp: #10b981;
+      --green-hover: #059669;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 24px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: 6px;
+    }
+
+    .logo-box {
+      width: 54px;
+      height: 54px;
+      background: linear-gradient(145deg, #1f241d, #121611);
+      border: 2px solid var(--gold-primary);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.25);
+      margin-bottom: 8px;
+    }
+
+    .logo-letter {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--gold-primary);
+      line-height: 1;
+    }
+
+    .logo-sub {
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffffff;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      color: var(--gold-primary);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* Map */
+    .map-wrapper {
+      width: 100%;
+      height: 185px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      position: relative;
+      background: #1a1f1c;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Dark map filter */
+    .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(95%);
+    }
+
+    /* GPS Bar */
+    .gps-banner {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .gps-status {
+      font-size: 12px;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-gps {
+      background-color: var(--gold-primary);
+      color: #0b0e0c;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+
+    .btn-gps:hover {
+      background-color: var(--gold-hover);
+    }
+
+    /* Form Card */
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .gps-link {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gold-primary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .gps-link:hover {
+      text-decoration: underline;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      background-color: var(--input-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--gold-primary);
+    }
+
+    .btn-calc {
+      width: 100%;
+      background-color: var(--gold-soft);
+      color: var(--gold-primary);
+      border: 1px solid var(--gold-primary);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-calc:hover {
+      background-color: var(--gold-primary);
+      color: #0b0e0c;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Total Box */
+    .total-box {
+      background-color: var(--input-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .total-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+    }
+
+    .total-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e5e7eb;
+      text-transform: uppercase;
+    }
+
+    .total-price {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--gold-primary);
+    }
+
+    .rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .rules-list li::before {
+      content: "• ";
+      color: var(--gold-primary);
+      font-weight: bold;
+    }
+
+    /* Main CTA Button */
+    .btn-order {
+      width: 100%;
+      background-color: var(--green-whatsapp);
+      color: #052e16;
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-order:hover {
+      background-color: var(--green-hover);
+      color: #ffffff;
+    }
+
+    .btn-order:active {
+      transform: scale(0.99);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo-box">
+        <span class="logo-letter">🍯</span>
+        <span class="logo-sub">COAPIS</span>
+      </div>
+      <div class="brand-title">COAPIS SOROCABA</div>
+      <div class="brand-subtitle">Entregas &amp; Logística</div>
+    </div>
+
+    <!-- Map -->
+    <div class="map-wrapper">
+      <div id="map"></div>
+    </div>
+
+    <!-- GPS Status Bar -->
+    <div class="gps-banner">
+      <div class="gps-status" id="gpsStatusText">
+        <span>📍</span>
+        <span>Base: Vila Trujillo, Sorocaba</span>
+      </div>
+      <button type="button" class="btn-gps" onclick="ativarGPS()">Ativar GPS</button>
+    </div>
+
+    <!-- Form Card -->
+    <div class="card">
+      <div class="input-group">
+        <div class="label-row">
+          <label for="origem">Endereço de Coleta (Retirada)</label>
+          <button type="button" class="gps-link" onclick="usarMeuGPS()">📍 Usar meu GPS</button>
+        </div>
+        <input 
+          type="text" 
+          id="origem" 
+          value="Av. Gonçalves Magalhães, 963 - Vila Trujillo, Sorocaba" 
+          placeholder="Ex: Av. Gonçalves Magalhães, 963"
+        />
+      </div>
+
+      <div class="input-group">
+        <label for="destino">Endereço de Destino (Entrega)</label>
+        <input 
+          type="text" 
+          id="destino" 
+          placeholder="Ex: Rua da Penha, 100 - Centro, Sorocaba"
+        />
+      </div>
+
+      <button type="button" class="btn-calc" id="btnCalcular" onclick="calcularRota()">
+        🧭 CALCULAR DISTÂNCIA E ROTA AUTOMATICAMENTE
+      </button>
+
+      <div class="grid-2">
+        <div class="input-group">
+          <label for="distancia">Distância (KM)</label>
+          <input type="number" id="distancia" value="3" min="1" step="0.1" oninput="atualizarValor()" />
+        </div>
+        <div class="input-group">
+          <label for="paradas">Paradas Extras</label>
+          <input type="number" id="paradas" value="0" min="0" step="1" oninput="atualizarValor()" />
+        </div>
+      </div>
+
+      <div class="total-box">
+        <div class="total-header">
+          <span class="total-label">Total da Entrega</span>
+          <span class="total-price" id="valorTotal">R$ 10,00</span>
+        </div>
+        <ul class="rules-list">
+          <li>Taxa base até 3 km: R$ 10,00</li>
+          <li>Acima de 3 km: + R$ 1,80 / km adicional</li>
